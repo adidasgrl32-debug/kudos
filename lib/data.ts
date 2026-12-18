@@ -9,27 +9,29 @@
 import postgres from "postgres";
 import { sql } from "./db";
 import { getMe } from "./session";
-import * as sample from "./sample";
 
-// The feed, on /.
-// TODO: return every post in your posts table, with its id, handle, body,
-// likes and created_at.
 export async function getPosts() {
-  return sample.posts;
+  const rows = await sql`
+    SELECT id, handle, body, likes, created_at
+    FROM posts
+  `;
+  return rows;
 }
 
-// One person's page, like /ada. `handle` is the part after the slash.
-// TODO: return only the posts with this handle, with the same five columns.
-// Let Postgres pick the rows: don't fetch every post and filter them here.
 export async function getPostsBy(handle: string) {
-  return sample.posts;
+  const rows = await sql`
+    SELECT id, handle, body, likes, created_at
+    FROM posts
+    WHERE handle = ${handle}
+  `;
+  return rows;
 }
 
-// One post's page, like /post/9. `id` is always a whole number.
-// TODO: return the one post with this id, as a single object, not a list.
-// When no post has this id, return null.
 export async function getPost(id: number) {
-  return sample.posts[0];
+  const rows = await sql`
+    SELECT id, handle, body, likes, created_at
+    FROM posts
+    WHERE id = ${id}
+  `;
+  return rows[0] ?? null;
 }
-
-// ── Kudos: real posts ends here ──
