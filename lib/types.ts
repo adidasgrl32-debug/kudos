@@ -8,3 +8,9 @@ export type Post = {
   created_at: Date;
   sample?: boolean; // Only made-up rows have this. Your rows won't.
 };
+
+// One person and how many posts they have, for Members and the buttons above the feed.
+export type PostCount = { handle: string; count: number; sample?: boolean };
+
+// A made-up number, tagged so the page can say it's sample data.
+export type SampleNumber = { sample: true; value: number };

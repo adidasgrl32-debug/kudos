@@ -1,6 +1,6 @@
 // Made-up data the pages show until your queries replace it.
 // You don't need to change this file.
-import type { Post } from "./types";
+import type { Post, PostCount, SampleNumber } from "./types";
 
 export const posts: Post[] = [
   {
@@ -20,4 +20,14 @@ export const posts: Post[] = [
     sample: true,
   },
   { id: 3, handle: "you", body: "Hello from the sample data.", likes: 0, created_at: new Date(), sample: true },
+];
+
+// A made-up number. The page shows it tagged "sample data".
+export function number(value: number): SampleNumber {
+  return { sample: true, value };
+}
+
+export const counts: PostCount[] = [
+  { handle: "you", count: 3, sample: true },
+  { handle: "sam", count: 1, sample: true },
 ];
