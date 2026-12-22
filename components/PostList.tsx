@@ -1,6 +1,8 @@
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
+import DeleteButton from "@/components/DeleteButton";
 import SampleTag from "@/components/SampleTag";
+import { getMe } from "@/lib/session";
 import type { Post } from "@/lib/types";
 
 // Dates show in UTC, the way Postgres saves them, so everyone sees the same day.
@@ -17,6 +19,12 @@ function Heart() {
       <path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2.3 4.5 6 4.5c2.2 0 3.6 1.2 4.3 2.4.4.7 1 1 1.7 1s1.3-.3 1.7-1C14.4 5.7 15.8 4.5 18 4.5c3.7 0 5.6 3.9 4 7.2C19.5 16.4 12 21 12 21z" />
     </svg>
   );
+}
+
+// Delete shows only on the signed-in member's own posts.
+async function OwnerDelete({ post }: { post: Post }) {
+  const me = await getMe();
+  return post.handle === me.handle ? <DeleteButton id={post.id} /> : null;
 }
 
 export function PostCard({ post }: { post: Post }) {
@@ -45,6 +53,7 @@ export function PostCard({ post }: { post: Post }) {
             <Heart />
             {post.likes}
           </span>
+          <OwnerDelete post={post} />
         </div>
       </div>
     </article>

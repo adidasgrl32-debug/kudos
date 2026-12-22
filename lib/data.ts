@@ -11,30 +11,33 @@ import { sql } from "./db";
 import { getMe } from "./session";
 
 export async function getPosts() {
-  const rows = await sql`
-    SELECT id, handle, body, likes, created_at
+  return sql`
+    SELECT posts.id, users.handle, posts.body, posts.likes, posts.created_at
     FROM posts
-    ORDER BY created_at DESC
+    JOIN users ON posts.user_id = users.id
+    ORDER BY posts.created_at DESC
     LIMIT 10
   `;
-  return rows;
 }
 
 export async function getPostsBy(handle: string) {
   const rows = await sql`
-    SELECT id, handle, body, likes, created_at
+    SELECT posts.id, users.handle, posts.body, posts.likes, posts.created_at
     FROM posts
-    WHERE handle = ${handle}
-    ORDER BY created_at DESC
+    JOIN users ON posts.user_id = users.id
+    WHERE users.handle = ${handle}
+    ORDER BY posts.created_at DESC
   `;
   return rows;
 }
 
+
 export async function getPost(id: number) {
   const rows = await sql`
-    SELECT id, handle, body, likes, created_at
+    SELECT posts.id, users.handle, posts.body, posts.likes, posts.created_at
     FROM posts
-    WHERE id = ${id}
+    JOIN users ON posts.user_id = users.id
+    WHERE posts.id = ${id}
   `;
   return rows[0] ?? null;
 }
@@ -43,36 +46,39 @@ export async function countPostsBy(handle: string) {
   const rows = await sql`
     SELECT COUNT(*)::int AS count
     FROM posts
-    WHERE handle = ${handle}
+    JOIN users ON posts.user_id = users.id
+    WHERE users.handle = ${handle}
   `;
   return rows[0]?.count ?? 0;
 }
 
 export async function searchPosts(q: string) {
-  const rows = await sql`
-    SELECT id, handle, body, likes, created_at
+  const pattern = `%${q}%`;
+  return sql`
+    SELECT posts.id, users.handle, posts.body, posts.likes, posts.created_at
     FROM posts
-    WHERE body ILIKE ${`%${q.trim()}%`}
-    ORDER BY created_at DESC
+    JOIN users ON posts.user_id = users.id
+    WHERE posts.body ILIKE ${pattern}
+    ORDER BY posts.created_at DESC
   `;
-  return rows;
 }
 
 export async function getPopular() {
-  const rows = await sql`
-   SELECT id, handle, body, likes, created_at
-   FROM posts
-   WHERE likes >= 150
-   ORDER BY likes DESC
+  return sql`
+    SELECT posts.id, users.handle, posts.body, posts.likes, posts.created_at
+    FROM posts
+    JOIN users ON posts.user_id = users.id
+    WHERE posts.likes >= 150
+    ORDER BY posts.likes DESC
   `;
-  return rows;
 }
 
 export async function getTopPostsBy(handle: string) {
   const rows = await sql`
-    SELECT id, handle, body, likes, created_at
+    SELECT posts.id, users.handle, posts.body, posts.likes, posts.created_at
     FROM posts
-    WHERE handle = ${handle}
+    JOIN users ON posts.user_id = users.id
+    WHERE users.handle = ${handle}
       AND likes >= 100
     ORDER BY likes DESC
   `;
@@ -81,40 +87,97 @@ export async function getTopPostsBy(handle: string) {
 
 export async function getLikesTotal(handle: string) {
    const rows = await sql`
-    SELECT COALESCE(SUM(likes), 0) ::int AS total
+    SELECT COALESCE(SUM(posts.likes), 0)::int AS total
     FROM posts
-    WHERE handle = ${handle}
+    JOIN users ON posts.user_id = users.id
+    WHERE users.handle = ${handle}
   `;
   return rows[0]?.total ?? 0;
 }
 
 export async function getAverageLikes(handle: string) {
     const rows = await sql`
-      SELECT COALESCE(AVG(likes),0)::float AS avg
+      SELECT COALESCE(AVG(posts.likes),0)::float AS avg
       FROM posts
-      WHERE handle = ${handle}
+      JOIN users ON posts.user_id = users.id
+      WHERE users.handle = ${handle}
   `;
   return rows[0]?.avg ?? 0;
 }
 
 export async function getPostCounts() {
-  const rows = await sql`
-    SELECT handle, COUNT(*)::int AS count
+  return sql`
+    SELECT users.handle, COUNT(*)
     FROM posts
-    GROUP BY handle
-    ORDER BY handle ASC
+    JOIN users ON posts.user_id = users.id
+    GROUP BY users.handle
+    ORDER BY users.handle
   `;
-  return rows;
 }
 
 export async function getPostsFrom(handles: string[]) {
-  if (handles.length === 0) return [];
-
-    const rows = await sql`
-      SELECT id, handle, body, likes, created_at
-      FROM posts
-      WHERE handle IN ${sql(handles)}
-      ORDER BY created_at DESC
+  return sql`
+    SELECT posts.id, users.handle, posts.body, posts.likes, posts.created_at
+    FROM posts
+    JOIN users ON posts.user_id = users.id
+    WHERE users.handle IN ${sql(handles)}
+    ORDER BY posts.created_at DESC
   `;
-  return rows;
 }
+
+// ── Kudos: find and count posts ends here ──
+
+// ── Kudos: people and posts ──
+
+// The Switch user menu in the sidebar lists everyone this returns.
+// It's written for you.
+export async function getUsers() {
+  return sql`
+    SELECT id, handle
+    FROM users
+    ORDER BY id
+  `;
+}
+
+// The top of a person's page, like /ada.
+// TODO: return the person with this handle, as { id, handle, name }.
+// When nobody has this handle, return null, and the page says User not found.
+export async function getUser(handle: string) {
+   const rows = await sql`
+      SELECT id, handle, name
+      FROM users
+      WHERE handle = ${handle}
+   `;
+  return rows[0] ?? null;
+}
+
+export async function createPost(body: string) {
+  if (body.length > 280) {
+    return { error: "Posts can be at most 280 characters" };
+  }
+  const rows = await sql`
+    INSERT INTO posts (user_id, body)
+    VALUES (
+    (SELECT id FROM users WHERE handle = 'you'),
+    ${body}
+    )
+    RETURNING id
+    `;
+  return rows[0];
+}
+
+// A post's Delete button calls this with the post's id.
+// TODO: remove the post with this id, but only if it's the signed-in
+// member's own, and return how many rows were removed.
+export async function deletePost(id: number) {
+  const rows = await sql`
+    DELETE FROM posts
+    WHERE id = ${id}
+      AND user_id = (SELECT id FROM users WHERE handle = 'you')
+    RETURNING id
+  `;
+  return rows.length;
+}
+
+// ── Kudos: people and posts ends here ──
+

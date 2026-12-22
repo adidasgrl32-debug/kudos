@@ -14,3 +14,6 @@ export type PostCount = { handle: string; count: number; sample?: boolean };
 
 // A made-up number, tagged so the page can say it's sample data.
 export type SampleNumber = { sample: true; value: number };
+
+// A member, for the top of their page.
+export type User = { id: number; handle: string; name: string | null; sample?: boolean };

@@ -1,4 +1,5 @@
 import Chips from "@/components/Chips";
+import ComposeBox from "@/components/ComposeBox";
 import PageHeader from "@/components/PageHeader";
 import PostList from "@/components/PostList";
 import Shell from "@/components/Shell";
@@ -24,6 +25,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       }
     >
       <PageHeader title="Home" />
+      <ComposeBox />
       <Chips counts={counts} from={from ?? []} />
       {posts.length === 0 ? <p className="px-5 py-5 text-stone-500">No posts yet</p> : <PostList posts={posts} />}
     </Shell>

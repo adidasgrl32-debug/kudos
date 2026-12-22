@@ -1,11 +1,19 @@
 import Link from "next/link";
+import Avatar from "@/components/Avatar";
 import DbBadge from "@/components/DbBadge";
 import Nav from "@/components/Nav";
+import SwitchUser from "@/components/SwitchUser";
+import { getUsers } from "@/lib/data";
+import { canSwitchUser, getMe } from "@/lib/session";
 
 // The frame around every page: the sidebar, the page itself, and the badge
 // that says whether Kudos can reach your database. `aside` is an optional
 // column on the right.
-export default function Shell({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
+export default async function Shell({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
+  const me = await getMe();
+  // If the users table can't be read yet, Switch user just lists nobody.
+  const users: { id: number; handle: string }[] = canSwitchUser ? await getUsers().catch(() => []) : [];
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white md:min-h-[36rem] md:flex-row">
@@ -13,7 +21,17 @@ export default function Shell({ children, aside }: { children: React.ReactNode; 
           <Link href="/" className="text-2xl font-bold tracking-tight text-indigo-700 md:text-3xl">
             Kudos
           </Link>
-          <Nav />
+          <Nav me={me.handle} />
+          <div className="md:mt-auto">
+            <Link href={`/${me.handle}`} className="flex items-center gap-2 font-semibold">
+              <Avatar handle={me.handle} size="sm" />@{me.handle}
+            </Link>
+            {canSwitchUser && (
+              <div className="mt-1">
+                <SwitchUser users={users} me={me.handle} />
+              </div>
+            )}
+          </div>
         </aside>
         <main className="min-w-0 flex-1">
           {children}
