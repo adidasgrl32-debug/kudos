@@ -21,7 +21,7 @@ export default async function Shell({ children, aside }: { children: React.React
           <Link href="/" className="text-2xl font-bold tracking-tight text-indigo-700 md:text-3xl">
             Kudos
           </Link>
-          <Nav me={me.handle} />
+          <Nav me={me.handle} canSignUp={canSwitchUser} />
           <div className="md:mt-auto">
             <Link href={`/${me.handle}`} className="flex items-center gap-2 font-semibold">
               <Avatar handle={me.handle} size="sm" />@{me.handle}

@@ -197,3 +197,20 @@ export async function countComments(postId: number) {
 }
 
 // ── Kudos: comments ends here ──
+
+// ── Kudos: rules ──
+
+// The Sign up page calls this with the handle and name typed in.
+// TODO: add this member to users, and return { id } with the id Postgres
+// gave the new row.
+export async function createUser(handle: string, name: string) {
+  return { error: "Signing up isn't set up yet" };
+}
+
+// The Delete account button in Settings calls this with your id.
+// TODO: delete this member's row from users, and nobody else's.
+export async function deleteAccount(id: number) {
+  // Deletes nothing yet.
+}
+
+// ── Kudos: rules ends here ──
