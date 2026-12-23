@@ -1,6 +1,6 @@
 // Made-up data the pages show until your queries replace it.
 // You don't need to change this file.
-import type { Post, PostCount, SampleNumber, User } from "./types";
+import type { Comment, Post, PostCount, SampleNumber, User } from "./types";
 
 export const posts: Post[] = [
   {
@@ -35,3 +35,8 @@ export const counts: PostCount[] = [
 export function user(handle: string): User {
   return { id: 0, handle, name: "Sam Sample", sample: true };
 }
+
+export const comments: Comment[] = [
+  { id: 1, handle: "sam", body: "This comment is sample data.", created_at: new Date(), sample: true },
+  { id: 2, handle: "you", body: "Your comments table will replace it.", created_at: new Date(), sample: true },
+];

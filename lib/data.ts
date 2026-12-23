@@ -31,7 +31,6 @@ export async function getPostsBy(handle: string) {
   return rows;
 }
 
-
 export async function getPost(id: number) {
   const rows = await sql`
     SELECT posts.id, users.handle, posts.body, posts.likes, posts.created_at
@@ -125,12 +124,6 @@ export async function getPostsFrom(handles: string[]) {
   `;
 }
 
-// ── Kudos: find and count posts ends here ──
-
-// ── Kudos: people and posts ──
-
-// The Switch user menu in the sidebar lists everyone this returns.
-// It's written for you.
 export async function getUsers() {
   return sql`
     SELECT id, handle
@@ -139,9 +132,6 @@ export async function getUsers() {
   `;
 }
 
-// The top of a person's page, like /ada.
-// TODO: return the person with this handle, as { id, handle, name }.
-// When nobody has this handle, return null, and the page says User not found.
 export async function getUser(handle: string) {
    const rows = await sql`
       SELECT id, handle, name
@@ -166,9 +156,6 @@ export async function createPost(body: string) {
   return rows[0];
 }
 
-// A post's Delete button calls this with the post's id.
-// TODO: remove the post with this id, but only if it's the signed-in
-// member's own, and return how many rows were removed.
 export async function deletePost(id: number) {
   const rows = await sql`
     DELETE FROM posts
@@ -179,5 +166,34 @@ export async function deletePost(id: number) {
   return rows.length;
 }
 
-// ── Kudos: people and posts ends here ──
+export async function getComments(postId: number) {
+  const rows = await sql`
+    SELECT comments.id, users.handle, comments.body, comments.created_at
+    FROM comments
+    JOIN users ON comments.user_id = users.id
+    WHERE comments.post_id = ${postId}
+    ORDER BY comments.created_at ASC, comments.id ASC
+  `;
+  return rows;
+}
 
+export async function addComment(postId: number, body: string) {
+  const me = await getMe();
+  if (!me) throw new Error('Not signed in');
+
+  await sql`
+    INSERT INTO comments (post_id, user_id, body)
+    VALUES (${postId}, ${me.id}, ${body})
+  `;
+}
+
+export async function countComments(postId: number) {
+  const [row] = await sql`
+    SELECT COUNT(*)::int AS count
+    FROM comments
+    WHERE post_id = ${postId}
+  `;
+  return row.count;
+}
+
+// ── Kudos: comments ends here ──

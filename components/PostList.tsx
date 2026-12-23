@@ -2,6 +2,7 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import DeleteButton from "@/components/DeleteButton";
 import SampleTag from "@/components/SampleTag";
+import { isSample, valueOf } from "@/components/Value";
 import { getMe } from "@/lib/session";
 import type { Post } from "@/lib/types";
 
@@ -53,6 +54,13 @@ export function PostCard({ post }: { post: Post }) {
             <Heart />
             {post.likes}
           </span>
+          {post.comments !== undefined && (
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true">💬</span>
+              {valueOf(post.comments)}
+              {isSample(post.comments) && <SampleTag />}
+            </span>
+          )}
           <OwnerDelete post={post} />
         </div>
       </div>

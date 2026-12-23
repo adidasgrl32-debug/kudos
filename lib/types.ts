@@ -7,6 +7,7 @@ export type Post = {
   likes: number;
   created_at: Date;
   sample?: boolean; // Only made-up rows have this. Your rows won't.
+  comments?: number | SampleNumber; // Only on the feed: how many comments the post has.
 };
 
 // One person and how many posts they have, for Members and the buttons above the feed.
@@ -17,3 +18,6 @@ export type SampleNumber = { sample: true; value: number };
 
 // A member, for the top of their page.
 export type User = { id: number; handle: string; name: string | null; sample?: boolean };
+
+// A comment under a post.
+export type Comment = { id: number; handle: string; body: string; created_at: Date; sample?: boolean };

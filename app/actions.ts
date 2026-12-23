@@ -2,7 +2,7 @@
 // What the buttons and forms on Kudos do. You don't need to change this file.
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { createPost, deletePost } from "@/lib/data";
+import { addComment, createPost, deletePost } from "@/lib/data";
 import { signInAs } from "@/lib/session";
 
 export async function switchUser(id: number, handle: string) {
@@ -20,4 +20,9 @@ export async function removePost(id: number): Promise<{ error?: string }> {
   const removed = await deletePost(id);
   if (removed === 1) redirect("/");
   return { error: "This post is gone, or it isn't yours" };
+}
+
+export async function comment(postId: number, body: string) {
+  await addComment(postId, body.trim());
+  refresh();
 }
