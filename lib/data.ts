@@ -200,17 +200,36 @@ export async function countComments(postId: number) {
 
 // ── Kudos: rules ──
 
-// The Sign up page calls this with the handle and name typed in.
-// TODO: add this member to users, and return { id } with the id Postgres
-// gave the new row.
 export async function createUser(handle: string, name: string) {
-  return { error: "Signing up isn't set up yet" };
+  const cleanHandle = handle.trim().replace(/^@/, "");
+  const cleanName = name.trim();
+
+  if (!cleanHandle || !cleanName) {
+    return { error: "Handle and name are required" };
+  }
+
+   try {
+    const [user] = await sql`
+      INSERT INTO users (handle, name)
+      VALUES (${cleanHandle}, ${cleanName})
+      RETURNING id
+    `;
+
+    return { id: user.id };
+  } catch (err: any) {
+
+    if (err.code === "23505") {
+      return { error: "That handle is already taken" };
+    }
+    throw err;
+  }
 }
 
-// The Delete account button in Settings calls this with your id.
-// TODO: delete this member's row from users, and nobody else's.
 export async function deleteAccount(id: number) {
-  // Deletes nothing yet.
+  await sql`
+    DELETE FROM users
+    WHERE id = ${id}
+  `;
 }
 
 // ── Kudos: rules ends here ──
