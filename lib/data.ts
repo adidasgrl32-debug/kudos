@@ -233,3 +233,13 @@ export async function deleteAccount(id: number) {
 }
 
 // ── Kudos: rules ends here ──
+
+// ── Kudos: ready for the meetup ──
+
+// A post's ♥ button calls this with the post's id and yours.
+// TODO: add one to the post's likes, and save who liked it in the likes table.
+export async function likePost(postId: number, userId: number) {
+  // Likes nothing yet.
+}
+
+// ── Kudos: ready for the meetup ends here ──

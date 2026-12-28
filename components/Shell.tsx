@@ -1,9 +1,10 @@
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
-import DbBadge from "@/components/DbBadge";
+import DbBadge, { readBadge } from "@/components/DbBadge";
 import Nav from "@/components/Nav";
 import SwitchUser from "@/components/SwitchUser";
 import { getUsers } from "@/lib/data";
+import { pageLoad } from "@/lib/db";
 import { canSwitchUser, getMe } from "@/lib/session";
 
 // The frame around every page: the sidebar, the page itself, and the badge
@@ -13,6 +14,11 @@ export default async function Shell({ children, aside }: { children: React.React
   const me = await getMe();
   // If the users table can't be read yet, Switch user just lists nobody.
   const users: { id: number; handle: string }[] = canSwitchUser ? await getUsers().catch(() => []) : [];
+  const badge = await readBadge();
+
+  // Every page gets its rows before it draws this frame, so by now this page
+  // load's queries are all done: the page's, the menu's and the badge's.
+  const load = pageLoad();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -36,7 +42,10 @@ export default async function Shell({ children, aside }: { children: React.React
         <main className="min-w-0 flex-1">
           {children}
           <div className="border-t border-stone-200 px-5 py-6">
-            <DbBadge />
+            <DbBadge state={badge} />
+            <p className="mt-4 w-fit rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-semibold text-white">
+              Loaded in {Math.round(load.ms)} ms
+            </p>
           </div>
         </main>
         {aside && (

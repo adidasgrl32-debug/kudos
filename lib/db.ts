@@ -9,6 +9,7 @@
 // no quotes. If Postgres refuses the query, `await` throws its error.
 import "server-only";
 import postgres from "postgres";
+import { cache } from "react";
 
 // What a query gives back: its rows, plus how many rows a write changed.
 type Rows = any[] & { count: number };
@@ -22,13 +23,17 @@ export type Sql = {
   end(): Promise<void>;
 };
 
+// The time this page's queries took, for the "Loaded in" corner. React keeps
+// one per page load, so two people loading pages at once don't mix theirs up.
+export const pageLoad = cache(() => ({ ms: 0, queries: 0 }));
+
 function connect(): Sql {
   try {
     const url = process.env.DATABASE_URL;
     if (!url) {
       throw new Error("No DATABASE_URL. Add it to .env.local, then restart npm run dev.");
     }
-    return postgres(url, {
+    const db = postgres(url, {
       prepare: false,
       // Skip the helper's own query for array types, which Kudos doesn't use.
       fetch_types: false,
@@ -46,7 +51,8 @@ function connect(): Sql {
           parse: (text: string) => new Date(text.replace(" ", "T") + "Z"),
         },
       },
-    }) as unknown as Sql;
+    });
+    return timed(db);
   } catch (error) {
     // A missing or broken connection string fails each query, not the whole app.
     const fail = (() => Promise.reject(error)) as unknown as Sql;
@@ -54,6 +60,41 @@ function connect(): Sql {
     fail.end = async () => {};
     return fail;
   }
+}
+
+// Wraps the helper so each query adds its time to this page load's total.
+// Lists (sql(handles)) and transactions (sql.begin) pass straight through.
+function timed(db: postgres.Sql): Sql {
+  const run = (first: TemplateStringsArray | readonly (string | number)[], ...values: unknown[]) => {
+    if (!("raw" in first)) return db(first as (string | number)[]);
+    const load = pageLoad();
+    // Where your code sent the query, so an error points at your line, not this file.
+    const site: { stack?: string } = {};
+    Error.captureStackTrace(site, run);
+    const started = performance.now();
+    const done = () => {
+      load.ms += performance.now() - started;
+      load.queries += 1;
+    };
+    return db(first, ...(values as never[])).then(
+      (rows) => {
+        done();
+        return rows;
+      },
+      (error) => {
+        done();
+        if (error instanceof Error && site.stack) {
+          const stack = `${error.name}: ${error.message}${site.stack.slice(site.stack.indexOf("\n"))}`;
+          Object.defineProperty(error, "stack", { value: stack, configurable: true });
+        }
+        throw error;
+      },
+    );
+  };
+  return Object.assign(run, {
+    begin: (work: (sql: Sql) => Promise<unknown>) => db.begin((tx) => work(tx as unknown as Sql)),
+    end: () => db.end(),
+  }) as unknown as Sql;
 }
 
 // Made once and reused, so saving a file in `npm run dev` doesn't open new connections.
