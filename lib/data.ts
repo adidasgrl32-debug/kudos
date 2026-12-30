@@ -136,7 +136,7 @@ export async function getUsers() {
 
 export async function getUser(handle: string) {
    const rows = await sql`
-      SELECT id, handle, name
+      SELECT id, handle, name, bio
       FROM users
       WHERE handle = ${handle}
    `;
@@ -189,18 +189,15 @@ export async function addComment(postId: number, body: string) {
   `;
 }
 
-export async function countComments(postId: number) {
-  const [row] = await sql`
-    SELECT COUNT(*)::int AS count
+export async function countCommentsFor(postIds: number[]) {
+  if (postIds.length === 0) return [];
+  return sql`
+    SELECT post_id, COUNT(*)::int AS count
     FROM comments
-    WHERE post_id = ${postId}
+    WHERE post_id IN ${sql(postIds)}
+    GROUP BY post_id
   `;
-  return row.count;
 }
-
-// ── Kudos: comments ends here ──
-
-// ── Kudos: rules ──
 
 export async function createUser(handle: string, name: string) {
   const cleanHandle = handle.trim().replace(/^@/, "");
@@ -234,12 +231,31 @@ export async function deleteAccount(id: number) {
   `;
 }
 
-// ── Kudos: rules ends here ──
+export async function updateBio(bio: string) {
+  const me = await getMe();
+  if (!me) throw new Error("Not signed in");
 
-// ── Kudos: ready for the meetup ──
+  try {
+    await sql`
+      UPDATE users
+      SET bio = ${bio}
+      WHERE id = ${me.id}
+    `;
+  } catch (error) {
+    if (error instanceof postgres.PostgresError && error.code === "22001") {
+      return { error: "Bios can be at most 160 characters" };
+    }
+    throw error;
+  }
 
-export async function likePost(postId: number, userId: number) {
-  // Likes nothing yet.
+  return {};
 }
 
-// ── Kudos: ready for the meetup ends here ──
+export async function likePost(postId: number, _userId: number) {
+  await sql`
+    UPDATE posts
+    SET likes = likes + 1
+    WHERE id = ${postId}
+  `;
+}
+

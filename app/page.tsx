@@ -4,19 +4,21 @@ import PageHeader from "@/components/PageHeader";
 import PostList from "@/components/PostList";
 import Shell from "@/components/Shell";
 import { MembersBox, PostsBox } from "@/components/SideBox";
-import { countComments, getPopular, getPostCounts, getPosts, getPostsFrom } from "@/lib/data";
+import { countCommentsFor, getPopular, getPostCounts, getPosts, getPostsFrom } from "@/lib/data";
 
 export default async function FeedPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
-  // ?from=ada,fay becomes ["ada", "fay"]. Without it, `from` is undefined.
   const { from: fromText } = await searchParams;
   const from = fromText ? fromText.split(",").filter((handle) => handle !== "") : undefined;
 
   const posts = from ? await getPostsFrom(from) : await getPosts();
-  const feed = [];
-  for (const post of posts) {
-    const comments = await countComments(post.id);
-    feed.push({ ...post, comments });
-  }
+
+  const commentCounts = await countCommentsFor(posts.map((post) => post.id));
+  const countsByPostId = new Map(commentCounts.map((row) => [row.post_id, row.count]));
+  const feed = posts.map((post) => ({
+    ...post,
+    comments: countsByPostId.get(post.id) ?? 0,
+  }));
+
   const popular = await getPopular();
   const members = await getPostCounts();
 

@@ -62,8 +62,6 @@ export async function like(postId: number): Promise<{ error?: string }> {
 }
 
 export async function saveBio(bio: string): Promise<{ error?: string }> {
-  const result: { error?: string } = await updateBio(bio);
-  if (result.error) return { error: result.error };
-  refresh();
-  return {};
+  return await updateBio(bio);
 }
+
