@@ -105,12 +105,13 @@ export async function getAverageLikes(handle: string) {
 }
 
 export async function getPostCounts() {
-  return sql`
-    SELECT users.handle, COUNT(*)
+  return await sql`
+    SELECT users.handle, COUNT(*)::int AS count
     FROM posts
     JOIN users ON posts.user_id = users.id
+    WHERE posts.created_at >= '2026-01-01'
     GROUP BY users.handle
-    ORDER BY users.handle
+    ORDER BY users.handle ASC
   `;
 }
 
@@ -125,10 +126,11 @@ export async function getPostsFrom(handles: string[]) {
 }
 
 export async function getUsers() {
-  return sql`
-    SELECT id, handle
+  return await sql`
+    SELECT id, handle, name, created_at
     FROM users
-    ORDER BY id
+    ORDER BY created_at DESC, id DESC
+    LIMIT 10
   `;
 }
 
@@ -236,10 +238,24 @@ export async function deleteAccount(id: number) {
 
 // ── Kudos: ready for the meetup ──
 
-// A post's ♥ button calls this with the post's id and yours.
-// TODO: add one to the post's likes, and save who liked it in the likes table.
 export async function likePost(postId: number, userId: number) {
-  // Likes nothing yet.
-}
+  try {
+    await sql.begin(async (sql) => {
+      await sql`
+        UPDATE posts
+        SET likes = likes + 1
+        WHERE id = ${postId}
+      `;
 
-// ── Kudos: ready for the meetup ends here ──
+      await sql`
+        INSERT INTO likes (user_id, post_id)
+        VALUES (${userId}, ${postId})
+      `;
+    });
+  } catch (error) {
+    if (error instanceof postgres.PostgresError && error.code === "23505") {
+      return { error: "You've already liked this post" };
+    }
+    throw error;
+  }
+}
