@@ -239,23 +239,7 @@ export async function deleteAccount(id: number) {
 // ── Kudos: ready for the meetup ──
 
 export async function likePost(postId: number, userId: number) {
-  try {
-    await sql.begin(async (sql) => {
-      await sql`
-        UPDATE posts
-        SET likes = likes + 1
-        WHERE id = ${postId}
-      `;
-
-      await sql`
-        INSERT INTO likes (user_id, post_id)
-        VALUES (${userId}, ${postId})
-      `;
-    });
-  } catch (error) {
-    if (error instanceof postgres.PostgresError && error.code === "23505") {
-      return { error: "You've already liked this post" };
-    }
-    throw error;
-  }
+  // Likes nothing yet.
 }
+
+// ── Kudos: ready for the meetup ends here ──
